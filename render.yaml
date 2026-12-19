@@ -1,0 +1,34 @@
+# Render Blueprint for NOTIFIER.
+# Deploy steps are in README.md ("Publish online with Render").
+services:
+  - type: web
+    name: notifier
+    runtime: node
+    region: singapore
+    # Persistent disks need a paid instance type. 0.5c-512mb is the smallest.
+    # For the free plan, change this to `plan: free` and remove the disk and
+    # CAMPUS_DATA_DIR below (data will reset when the service restarts).
+    plan: 0.5c-512mb
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      # Keep the JSON database and the session secret on the persistent disk.
+      - key: CAMPUS_DATA_DIR
+        value: /var/data
+      # The first start creates only the admin below and hides the demo
+      # login panel. To seed demo accounts instead, set DEMO_MODE to "on"
+      # and clear ADMIN_EMAIL and ADMIN_PASSWORD.
+      - key: DEMO_MODE
+        value: "off"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Optional display name for the first admin. Default: "Administrator".
+      # - key: ADMIN_NAME
+      #   sync: false
+    disk:
+      name: notifier-data
+      mountPath: /var/data
+      sizeGB: 1

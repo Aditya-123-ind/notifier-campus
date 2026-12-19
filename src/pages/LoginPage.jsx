@@ -66,6 +66,7 @@ export default function LoginPage() {
     department: "",
     password: "",
   });
+  const [adminCode, setAdminCode] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [demoBusy, setDemoBusy] = useState(null);
@@ -117,8 +118,10 @@ export default function LoginPage() {
         name: signUpValues.name.trim(),
         email: signUpValues.email.trim(),
         password: signUpValues.password,
-        department: signUpValues.department.trim(),
+        department:
+          signupRole === "admin" ? "Administration" : signUpValues.department.trim(),
         role: signupRole,
+        adminCode: signupRole === "admin" ? adminCode.trim() : undefined,
       });
       if (data.requiresApproval) {
         setSignupSuccess({
@@ -353,7 +356,7 @@ export default function LoginPage() {
                 <p>
                   {mode === "signin"
                     ? "Sign in with your university email to open your notification hub."
-                    : "Students get instant access. Faculty requests are reviewed by an administrator."}
+                    : "Students get instant access. Faculty requests are reviewed by an administrator. New admins need the admin sign-up code."}
                 </p>
               </div>
 
@@ -459,6 +462,20 @@ export default function LoginPage() {
                           <small>Approval required</small>
                         </span>
                       </button>
+                      <button
+                        type="button"
+                        className={`signup-role signup-role--admin ${
+                          signupRole === "admin" ? "is-selected" : ""
+                        }`}
+                        onClick={() => setSignupRole("admin")}
+                        aria-pressed={signupRole === "admin"}
+                      >
+                        <ShieldCheck size={19} />
+                        <span>
+                          <strong>Admin</strong>
+                          <small>Needs admin sign-up code</small>
+                        </span>
+                      </button>
                     </div>
                   </div>
 
@@ -502,32 +519,48 @@ export default function LoginPage() {
                     </div>
                   </label>
 
-                  <label className="field">
-                    <span className="field__label">
-                      {signupRole === "faculty"
-                        ? "Department"
-                        : "Programme or department"}
-                    </span>
-                    <div className="input-with-icon">
-                      <GraduationCap size={17} />
-                      <input
-                        type="text"
-                        placeholder={
-                          signupRole === "faculty"
-                            ? "e.g. Department of Physics"
-                            : "e.g. B.Tech · Computer Science"
-                        }
-                        value={signUpValues.department}
-                        onChange={(event) =>
-                          setSignUpValues((current) => ({
-                            ...current,
-                            department: event.target.value,
-                          }))
-                        }
-                        required
-                      />
-                    </div>
-                  </label>
+                  {signupRole === "admin" ? (
+                    <label className="field">
+                      <span className="field__label">Admin sign-up code</span>
+                      <div className="input-with-icon">
+                        <Lock size={17} />
+                        <input
+                          type="password"
+                          autoComplete="off"
+                          placeholder="Code from the server settings"
+                          value={adminCode}
+                          onChange={(event) => setAdminCode(event.target.value)}
+                        />
+                      </div>
+                    </label>
+                  ) : (
+                    <label className="field">
+                      <span className="field__label">
+                        {signupRole === "faculty"
+                          ? "Department"
+                          : "Programme or department"}
+                      </span>
+                      <div className="input-with-icon">
+                        <GraduationCap size={17} />
+                        <input
+                          type="text"
+                          placeholder={
+                            signupRole === "faculty"
+                              ? "e.g. Department of Physics"
+                              : "e.g. B.Tech · Computer Science"
+                          }
+                          value={signUpValues.department}
+                          onChange={(event) =>
+                            setSignUpValues((current) => ({
+                              ...current,
+                              department: event.target.value,
+                            }))
+                          }
+                          required
+                        />
+                      </div>
+                    </label>
+                  )}
 
                   <label className="field">
                     <span className="field__label">Password</span>
@@ -536,8 +569,12 @@ export default function LoginPage() {
                       <input
                         type={showPassword ? "text" : "password"}
                         autoComplete="new-password"
-                        placeholder="At least 6 characters"
-                        minLength={6}
+                        placeholder={
+                          signupRole === "admin"
+                            ? "At least 8 characters"
+                            : "At least 6 characters"
+                        }
+                        minLength={signupRole === "admin" ? 8 : 6}
                         value={signUpValues.password}
                         onChange={(event) =>
                           setSignUpValues((current) => ({
@@ -567,6 +604,15 @@ export default function LoginPage() {
                       they can publish notifications.
                     </p>
                   ) : null}
+                  {signupRole === "admin" ? (
+                    <p className="faculty-note">
+                      <ShieldCheck size={14} />
+                      An admin account can approve faculty and remove members.
+                      The admin sign-up code is set in the server environment
+                      variable ADMIN_SIGNUP_CODE. If the site has no admin yet,
+                      you can leave the code empty.
+                    </p>
+                  ) : null}
 
                   <button
                     type="submit"
@@ -578,7 +624,9 @@ export default function LoginPage() {
                       ? "Creating account…"
                       : signupRole === "faculty"
                         ? "Request faculty access"
-                        : "Create student account"}
+                        : signupRole === "admin"
+                          ? "Create admin account"
+                          : "Create student account"}
                     {!busy ? <ArrowRight size={17} /> : null}
                   </button>
                 </form>

@@ -28,6 +28,10 @@ services:
       # Optional display name for the first admin. Default: "Administrator".
       # - key: ADMIN_NAME
       #   sync: false
+      # Optional code that lets new admins sign up from the login page.
+      # Without it, admin sign-up is closed once an admin exists.
+      # - key: ADMIN_SIGNUP_CODE
+      #   sync: false
     disk:
       name: notifier-data
       mountPath: /var/data

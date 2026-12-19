@@ -1088,6 +1088,10 @@ select:focus-visible {
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
+.signup-role--admin {
+  grid-column: 1 / -1;
+}
+
 .signup-role > span {
   display: flex;
   flex-direction: column;

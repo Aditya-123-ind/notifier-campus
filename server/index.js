@@ -284,11 +284,11 @@ app.post("/api/auth/register", throttleLogin, (req, res) => {
   const email = typeof req.body?.email === "string" ? req.body.email.trim() : "";
   const password =
     typeof req.body?.password === "string" ? req.body.password : "";
-  const department =
+  let department =
     typeof req.body?.department === "string" ? req.body.department.trim() : "";
   const role = req.body?.role;
 
-  if (role !== "student" && role !== "faculty") {
+  if (role !== "student" && role !== "faculty" && role !== "admin") {
     return res.status(400).json({ error: "Choose a valid account type." });
   }
   if (name.length < 2 || name.length > 80) {
@@ -297,10 +297,39 @@ app.post("/api/auth/register", throttleLogin, (req, res) => {
   if (!EMAIL_PATTERN.test(email) || email.length > 120) {
     return res.status(400).json({ error: "Enter a valid email address." });
   }
-  if (password.length < 6 || password.length > 128) {
-    return res
-      .status(400)
-      .json({ error: "Use a password with at least 6 characters." });
+  const minPassword = role === "admin" ? 8 : 6;
+  if (password.length < minPassword || password.length > 128) {
+    return res.status(400).json({
+      error: `Use a password with at least ${minPassword} characters.`,
+    });
+  }
+  if (role === "admin") {
+    const activeAdminExists = db.users.some(
+      (user) => user.role === "admin" && user.status === "active",
+    );
+    if (activeAdminExists) {
+      const expected = String(process.env.ADMIN_SIGNUP_CODE || "").trim();
+      const given =
+        typeof req.body?.adminCode === "string"
+          ? req.body.adminCode.trim()
+          : "";
+      const expectedBuffer = Buffer.from(expected);
+      const givenBuffer = Buffer.from(given);
+      const codeMatches =
+        expected.length > 0 &&
+        expectedBuffer.length === givenBuffer.length &&
+        crypto.timingSafeEqual(expectedBuffer, givenBuffer);
+      if (!codeMatches) {
+        return res.status(403).json({
+          error:
+            expected.length > 0
+              ? "Enter the correct admin sign-up code."
+              : "Admin sign-up is closed. Ask an existing admin for access.",
+          code: "ADMIN_CODE_REQUIRED",
+        });
+      }
+    }
+    if (department.length === 0) department = "Administration";
   }
   if (department.length < 2 || department.length > 100) {
     return res
@@ -322,6 +351,7 @@ app.post("/api/auth/register", throttleLogin, (req, res) => {
 
   const now = new Date().toISOString();
   const status = role === "faculty" ? "pending" : "active";
+  const needsApproval = role === "faculty";
 
   if (existing) {
     // A previously removed member may request access again.
@@ -332,12 +362,12 @@ app.post("/api/auth/register", throttleLogin, (req, res) => {
     existing.status = status;
     existing.department = department;
     existing.createdAt = now;
-    existing.approvedAt = role === "student" ? now : null;
+    existing.approvedAt = needsApproval ? null : now;
     existing.removedAt = null;
     existing.readBy = [];
     saveDatabase();
 
-    if (role === "faculty") {
+    if (needsApproval) {
       notifyAdmins();
       return res.status(201).json({
         requiresApproval: true,
@@ -362,14 +392,14 @@ app.post("/api/auth/register", throttleLogin, (req, res) => {
     status,
     department,
     createdAt: now,
-    approvedAt: role === "student" ? now : null,
+    approvedAt: needsApproval ? null : now,
     removedAt: null,
     readBy: [],
   };
   db.users.push(user);
   saveDatabase();
 
-  if (role === "faculty") {
+  if (needsApproval) {
     notifyAdmins();
     return res.status(201).json({
       requiresApproval: true,

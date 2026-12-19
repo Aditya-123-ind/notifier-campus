@@ -40,6 +40,7 @@ file (`db.json`). They do not change an existing database.
 | `ADMIN_EMAIL`     | none            | Email for the first admin. Required when `DEMO_MODE` is `off`.                                   |
 | `ADMIN_PASSWORD`  | none            | Password for the first admin, 8 to 128 characters. Required when `DEMO_MODE` is `off`.          |
 | `ADMIN_NAME`      | `Administrator` | Display name for the first admin. Optional.                                                      |
+| `ADMIN_SIGNUP_CODE` | none          | Secret code that lets a new admin sign up from the login page. Required for admin sign-up once any admin exists. |
 
 `DEMO_MODE=off` is the safe setting for a public link. With it, the demo
 accounts do not exist and the login page has no demo buttons or demo
@@ -50,6 +51,24 @@ For a clean start on an existing server, stop it, delete `db.json` from the
 data directory, set the variables, and start it again. To turn the demo mode
 back on, set `DEMO_MODE` to `on` (or remove it) and clear `ADMIN_EMAIL` and
 `ADMIN_PASSWORD`.
+
+## Admin sign-up
+
+The login page **Create account** form has three account types: Student, Faculty
+and Admin. Students get instant access. Faculty wait for admin approval. Admin
+accounts are active right away and can approve faculty and remove members.
+
+- If the database has **no active admin yet**, the Admin form works without a
+  code. This lets you set up the first admin from the site itself.
+- If an admin **already exists**, the Admin form needs the code from the
+  `ADMIN_SIGNUP_CODE` environment variable. Leave the code empty and admin
+  sign-up is closed.
+- Admin passwords must be 8 to 128 characters.
+
+To let new admins sign up on Render, open the service → **Environment**, add
+`ADMIN_SIGNUP_CODE` with a long random value, save, and redeploy. Share that
+code only with people who should become admins. Change the code to stop old
+invites from working.
 
 ## Publish online with Render
 
